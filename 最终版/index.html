@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>神秘礼物</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --bg: #ffffff;
+  --text: #1a1a1a;
+  --subtext: #4d4d4d;
+  --border: #e5e5e5;
+  --shadow: 0 8px 24px rgba(0,0,0,0.12);
+  --shadow-heavy: 0 20px 48px rgba(0,0,0,0.16);
+  --overlay: rgba(0, 0, 0, 0.4);
+  --accent: #d32f2f; /* 改为圣诞红 */
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  /* 修改背景为你的 tree.jpg 图片 */
+  background-image: url('tree.jpg');
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: "Noto Sans SC", Segoe UI, system-ui, -apple-system, Roboto, Helvetica, Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  overflow: hidden;
+}
+
+#popup-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* 最后一个弹窗 - 圣诞快乐 */
+.christmas-popup {
+  position: fixed;
+  width: 300px;
+  height: 180px;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background: linear-gradient(135deg, #d32f2f, #c62828);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  opacity: 0;
+  transition: opacity 0.75s ease, transform 0.75s ease; /* 0.75秒，原来的3/4 */
+  z-index: 99999;
+  border: 3px solid #ffffff;
+  text-align: center;
+  color: white;
+}
+
+.christmas-popup.show {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1.1);
+}
+
+.christmas-popup .icon {
+  font-size: 50px;
+  margin-bottom: 10px;
+  animation: tree-shake 1.5s infinite ease-in-out; /* 1.5秒，原来的3/4 */
+}
+
+.christmas-popup .message {
+  font-size: 28px;
+  font-weight: 800;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+@keyframes tree-shake {
+  0%, 100% { transform: rotate(-5deg); }
+  50% { transform: rotate(5deg); }
+}
+
+/* 入场弹窗 */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--overlay);
+  display: grid;
+  place-items: center;
+  z-index: 9999;
+}
+
+.modal {
+  width: min(92vw, 520px);
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow-heavy);
+  text-align: left;
+  overflow: hidden;
+  animation: modal-appear 0.225s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; /* 0.3s -> 0.225s (3/4) */
+}
+
+.modal .titlebar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  background: #f3f3f3;
+  border-bottom: 1px solid var(--border);
+}
+
+.modal .titlebar .icon { font-size: 18px; }
+.modal .titlebar .title { font-weight: 700; }
+
+.modal .content { padding: 16px 16px 8px; color: var(--subtext); }
+.modal .actions { padding: 0 16px 16px; display: flex; gap: 10px; justify-content: flex-end; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  font-weight: 600;
+  letter-spacing: .2px;
+  background: #f7f7f7;
+}
+
+.btn.primary { background: var(--accent); color: #fff; border-color: #b71c1c; }
+.btn:hover { filter: brightness(0.98); }
+.btn.primary:hover { filter: brightness(1.05); }
+.btn:active { transform: translateY(1px); }
+
+/* 屏幕弹窗（温馨提示） */
+.popup {
+  position: absolute;
+  width: 230px;
+  color: var(--text);
+  background: #ffffff;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.15), 0 8px 32px rgba(0,0,0,0.08);
+  font-size: 13px;
+  line-height: 1.4;
+  pointer-events: none;
+  user-select: none;
+  transform-origin: center;
+  overflow: hidden;
+  /* 添加基础动画属性 */
+  animation-fill-mode: forwards;
+}
+
+.popup .header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  background: #f3f3f3;
+  border-bottom: 1px solid var(--border);
+}
+.popup .header .icon { font-size: 12px; }
+.popup .header .title { font-weight: 800; font-size: 11px; }
+
+.popup .content { padding: 6px 10px; color: var(--text); font-size: 18px; font-weight: 600; line-height: 1.25; text-align: center; }
+
+/* 不同颜色主题的弹窗背景 */
+.popup.theme-blue .header { background: #e3f2fd; border-bottom-color: #bbdefb; }
+.popup.theme-blue .content { background: #f1f8ff; }
+
+.popup.theme-green .header { background: #e8f5e9; border-bottom-color: #c8e6c9; }
+.popup.theme-green .content { background: #f1f8f4; }
+
+.popup.theme-orange .header { background: #fff3e0; border-bottom-color: #ffe0b2; }
+.popup.theme-orange .content { background: #fffaf3; }
+
+.popup.theme-purple .header { background: #f3e5f5; border-bottom-color: #e1bee7; }
+.popup.theme-purple .content { background: #faf5fc; }
+
+.popup.theme-pink .header { background: #fce4ec; border-bottom-color: #f8bbd0; }
+.popup.theme-pink .content { background: #fff0f5; }
+
+.popup.theme-yellow .header { background: #fffde7; border-bottom-color: #fff9c4; }
+.popup.theme-yellow .content { background: #fffef7; }
+
+.popup.theme-cyan .header { background: #e0f7fa; border-bottom-color: #b2ebf2; }
+.popup.theme-cyan .content { background: #f0fcff; }
+
+.popup.theme-lime .header { background: #f9fbe7; border-bottom-color: #f0f4c3; }
+.popup.theme-lime .content { background: #fdfef8; }
+
+.popup.theme-red .header { background: #ffebee; border-bottom-color: #ffcdd2; }
+.popup.theme-red .content { background: #fff5f5; }
+
+.popup.theme-teal .header { background: #e0f2f1; border-bottom-color: #b2dfdb; }
+.popup.theme-teal .content { background: #f0faf9; }
+
+.popup.theme-indigo .header { background: #e8eaf6; border-bottom-color: #c5cae9; }
+.popup.theme-indigo .content { background: #f3f4fb; }
+
+.popup.theme-amber .header { background: #fff8e1; border-bottom-color: #ffecb3; }
+.popup.theme-amber .content { background: #fffef5; }
+
+.popup.theme-rose .header { background: #fce4ec; border-bottom-color: #f8bbd0; }
+.popup.theme-rose .content { background: #fef5f8; }
+
+.popup.theme-mint .header { background: #e8f8f5; border-bottom-color: #c8ebe3; }
+.popup.theme-mint .content { background: #f5fcfa; }
+
+.popup.theme-peach .header { background: #fff0e5; border-bottom-color: #ffe0c7; }
+.popup.theme-peach .content { background: #fffaf5; }
+
+.popup.theme-lavender .header { background: #f0ebf8; border-bottom-color: #ddd0f0; }
+.popup.theme-lavender .content { background: #f9f6fc; }
+
+.popup.theme-coral .header { background: #ffe4e1; border-bottom-color: #ffc4bd; }
+.popup.theme-coral .content { background: #fff7f6; }
+
+.popup.theme-sky .header { background: #e1f5fe; border-bottom-color: #b3e5fc; }
+.popup.theme-sky .content { background: #f0fbff; }
+
+.popup.theme-lemon .header { background: #fffef0; border-bottom-color: #fff9c8; }
+.popup.theme-lemon .content { background: #fffffa; }
+
+@media (max-width: 640px) {
+  .popup { width: min(230px, 85vw); font-size: 13px; }
+  .popup .content { font-size: 16px; }
+  .christmas-popup { width: 280px; height: 160px; }
+  .christmas-popup .icon { font-size: 40px; }
+  .christmas-popup .message { font-size: 24px; }
+}
+
+/* 动画效果 - 所有时间变为原来的3/4 */
+@keyframes modal-appear {
+  0% { opacity: 0; transform: scale(0.7) translateY(-20px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* 从上方弹出 - 0.4125秒 (0.55 * 3/4) */
+@keyframes popup-from-top {
+  0% { opacity: 0; transform: scale(0.3) translateY(-60px); }
+  60% { opacity: 1; transform: scale(1.08) translateY(0); }
+  80% { transform: scale(0.95) translateY(0); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes popup-to-top {
+  0% { opacity: 1; transform: scale(1) translateY(0); }
+  20% { transform: scale(0.95) translateY(0); }
+  40% { opacity: 1; transform: scale(1.08) translateY(0); }
+  100% { opacity: 0; transform: scale(0.3) translateY(-60px); }
+}
+
+/* 从下方弹出 */
+@keyframes popup-from-bottom {
+  0% { opacity: 0; transform: scale(0.3) translateY(60px); }
+  60% { opacity: 1; transform: scale(1.08) translateY(0); }
+  80% { transform: scale(0.95) translateY(0); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes popup-to-bottom {
+  0% { opacity: 1; transform: scale(1) translateY(0); }
+  20% { transform: scale(0.95) translateY(0); }
+  40% { opacity: 1; transform: scale(1.08) translateY(0); }
+  100% { opacity: 0; transform: scale(0.3) translateY(60px); }
+}
+
+/* 从左边弹出 */
+@keyframes popup-from-left {
+  0% { opacity: 0; transform: scale(0.3) translateX(-60px); }
+  60% { opacity: 1; transform: scale(1.08) translateX(0); }
+  80% { transform: scale(0.95) translateX(0); }
+  100% { opacity: 1; transform: scale(1) translateX(0); }
+}
+
+@keyframes popup-to-left {
+  0% { opacity: 1; transform: scale(1) translateX(0); }
+  20% { transform: scale(0.95) translateX(0); }
+  40% { opacity: 1; transform: scale(1.08) translateX(0); }
+  100% { opacity: 0; transform: scale(0.3) translateX(-60px); }
+}
+
+/* 从右边弹出 */
+@keyframes popup-from-right {
+  0% { opacity: 0; transform: scale(0.3) translateX(60px); }
+  60% { opacity: 1; transform: scale(1.08) translateX(0); }
+  80% { transform: scale(0.95) translateX(0); }
+  100% { opacity: 1; transform: scale(1) translateX(0); }
+}
+
+@keyframes popup-to-right {
+  0% { opacity: 1; transform: scale(1) translateX(0); }
+  20% { transform: scale(0.95) translateX(0); }
+  40% { opacity: 1; transform: scale(1.08) translateX(0); }
+  100% { opacity: 0; transform: scale(0.3) translateX(60px); }
+}
+
+/* 从左上角弹出 */
+@keyframes popup-from-topleft {
+  0% { opacity: 0; transform: scale(0.3) translate(-50px, -50px); }
+  60% { opacity: 1; transform: scale(1.08) translate(0, 0); }
+  80% { transform: scale(0.95) translate(0, 0); }
+  100% { opacity: 1; transform: scale(1) translate(0, 0); }
+}
+
+@keyframes popup-to-topleft {
+  0% { opacity: 1; transform: scale(1) translate(0, 0); }
+  20% { transform: scale(0.95) translate(0, 0); }
+  40% { opacity: 1; transform: scale(1.08) translate(0, 0); }
+  100% { opacity: 0; transform: scale(0.3) translate(-50px, -50px); }
+}
+
+/* 从右上角弹出 */
+@keyframes popup-from-topright {
+  0% { opacity: 0; transform: scale(0.3) translate(50px, -50px); }
+  60% { opacity: 1; transform: scale(1.08) translate(0, 0); }
+  80% { transform: scale(0.95) translate(0, 0); }
+  100% { opacity: 1; transform: scale(1) translate(0, 0); }
+}
+
+@keyframes popup-to-topright {
+  0% { opacity: 1; transform: scale(1) translate(0, 0); }
+  20% { transform: scale(0.95) translate(0, 0); }
+  40% { opacity: 1; transform: scale(1.08) translate(0, 0); }
+  100% { opacity: 0; transform: scale(0.3) translate(50px, -50px); }
+}
+
+/* 从左下角弹出 */
+@keyframes popup-from-bottomleft {
+  0% { opacity: 0; transform: scale(0.3) translate(-50px, 50px); }
+  60% { opacity: 1; transform: scale(1.08) translate(0, 0); }
+  80% { transform: scale(0.95) translate(0, 0); }
+  100% { opacity: 1; transform: scale(1) translate(0, 0); }
+}
+
+@keyframes popup-to-bottomleft {
+  0% { opacity: 1; transform: scale(1) translate(0, 0); }
+  20% { transform: scale(0.95) translate(0, 0); }
+  40% { opacity: 1; transform: scale(1.08) translate(0, 0); }
+  100% { opacity: 0; transform: scale(0.3) translate(-50px, 50px); }
+}
+
+/* 从右下角弹出 */
+@keyframes popup-from-bottomright {
+  0% { opacity: 0; transform: scale(0.3) translate(50px, 50px); }
+  60% { opacity: 1; transform: scale(1.08) translate(0, 0); }
+  80% { transform: scale(0.95) translate(0, 0); }
+  100% { opacity: 1; transform: scale(1) translate(0, 0); }
+}
+
+@keyframes popup-to-bottomright {
+  0% { opacity: 1; transform: scale(1) translate(0, 0); }
+  20% { transform: scale(0.95) translate(0, 0); }
+  40% { opacity: 1; transform: scale(1.08) translate(0, 0); }
+  100% { opacity: 0; transform: scale(0.3) translate(50px, 50px); }
+}
+
+/* 动画类 - 0.4125秒 (0.55 * 3/4) */
+.anim-top { animation: popup-from-top 0.4125s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+.anim-bottom { animation: popup-from-bottom 0.4125s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+.anim-left { animation: popup-from-left 0.4125s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+.anim-right { animation: popup-from-right 0.4125s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+.anim-topleft { animation: popup-from-topleft 0.4125s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+.anim-topright { animation: popup-from-topright 0.4125s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+.anim-bottomleft { animation: popup-from-bottomleft 0.4125s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+.anim-bottomright { animation: popup-from-bottomright 0.4125s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+
+/* 消失动画类 - 0.4125秒 */
+.anim-top-exit { animation: popup-to-top 0.4125s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+.anim-bottom-exit { animation: popup-to-bottom 0.4125s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+.anim-left-exit { animation: popup-to-left 0.4125s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+.anim-right-exit { animation: popup-to-right 0.4125s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+.anim-topleft-exit { animation: popup-to-topleft 0.4125s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+.anim-topright-exit { animation: popup-to-topright 0.4125s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+.anim-bottomleft-exit { animation: popup-to-bottomleft 0.4125s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+.anim-bottomright-exit { animation: popup-to-bottomright 0.4125s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="modal-backdrop" id="start-backdrop" aria-hidden="false">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="titlebar">
+          <span class="icon">🎁</span>
+          <span class="title" id="modal-title">圣诞祝福</span>
+        </div>
+        <div class="content">收到一份圣诞祝福，确定要打开吗？🎄</div>
+        <div class="actions">
+          <button class="btn primary" id="confirm-btn" autofocus>打开礼物</button>
+        </div>
+      </div>
+    </div>
+    <div id="popup-layer" aria-live="polite" aria-atomic="false"></div>
+    <!-- 最后一个圣诞快乐弹窗 -->
+    <div class="christmas-popup" id="christmas-popup">
+      <div class="icon">🎄</div>
+      <div class="message">圣诞快乐！</div>
+    </div>
+  </div>
+
+  <!-- 背景音乐 -->
+  <audio id="bgMusic" preload="auto" loop>
+    <!-- 网络音乐链接（可能会失效） -->
+    <source src="https://163cn.tv/Ylk7wlK" type="audio/mpeg">
+    <!-- 本地备选音乐（你需要将圣诞音乐文件放在同一文件夹，并重命名为christmas.mp3） -->
+    <source src="christmas.mp3" type="audio/mpeg">
+    <source src="music.mp3" type="audio/mpeg">
+    您的浏览器不支持音频播放。
+  </audio>
+
+  <script>
+(function () {
+  const backdrop = document.getElementById("start-backdrop");
+  const confirmBtn = document.getElementById("confirm-btn");
+  const layer = document.getElementById("popup-layer");
+  const bgMusic = document.getElementById("bgMusic");
+  const christmasPopup = document.getElementById("christmas-popup");
+  
+  // 存储所有弹窗引用和动画类型
+  const allPopups = [];
+
+  /**
+   * 温馨提示语（保持原来的列表，你可以自行修改）
+   */
+  const messages = [
+    "你是最好的",
+    "多喝水",
+    "爱你老己",
+    "我爱你",
+    "喵喵喵喵喵喵喵喵喵喵喵喵喵喵喵",
+    "不哭不哭",
+    "既然身体还是好的，那就多笑一笑",
+    "我想你了",
+    "爱自己是终生浪漫的开始",
+    "天天开心",
+    "去吃自己喜欢吃的",
+    "金榜题名",
+    "别太累啦，偶尔偷懒也好",
+    "要相信自己奥",
+    "你超棒的",
+    "敬健康和自由",
+    "珍惜每一刻",
+    "学会爱自己，才能更好地爱别人",
+    "顺顺利利",
+    "早点休息",
+    "愿所有烦恼都消失",
+    "别熬夜",
+    "今天过得开心嘛",
+    "天冷了，多穿衣服",
+  ];
+
+  const themes = [
+    "theme-blue", "theme-green", "theme-orange", "theme-purple",
+    "theme-pink", "theme-yellow", "theme-cyan", "theme-lime",
+    "theme-red", "theme-teal", "theme-indigo", "theme-amber",
+    "theme-rose", "theme-mint", "theme-peach", "theme-lavender",
+    "theme-coral", "theme-sky", "theme-lemon"
+  ];
+
+  const animations = [
+    "anim-top", "anim-bottom", "anim-left", "anim-right",
+    "anim-topleft", "anim-topright", "anim-bottomleft", "anim-bottomright"
+  ];
+
+  let spawnTimerId = null;
+  let totalPopups = 0;
+  const maxPopups = 150; // 数量减半
+  const spawnIntervalMs = 100; // 恢复为100ms
+  let clearTimeoutId = null;
+
+  function randomOf(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  function random(min, max) { return Math.random() * (max - min) + min; }
+
+  function createPopup() {
+    if (totalPopups >= maxPopups) return;
+
+    const animationType = randomOf(animations);
+    const el = document.createElement("div");
+    el.className = `popup ${randomOf(themes)} ${animationType}`;
+    el.dataset.animation = animationType; // 记录动画类型
+
+    const header = document.createElement("div");
+    header.className = "header";
+    const icon = document.createElement("span");
+    icon.className = "icon";
+    icon.textContent = "🎁"; // 礼物图标
+    const hTitle = document.createElement("span");
+    hTitle.className = "title";
+    hTitle.textContent = "祝福";
+    header.appendChild(icon);
+    header.appendChild(hTitle);
+
+    const content = document.createElement("div");
+    content.className = "content";
+    content.textContent = randomOf(messages);
+
+    el.appendChild(header);
+    el.appendChild(content);
+    
+    // 存储弹窗引用和动画类型
+    allPopups.push({
+      element: el,
+      animation: animationType
+    });
+    
+    const { innerWidth: vw, innerHeight: vh } = window;
+    const popupWidth = 230;
+    const popupHeight = 65;
+    const pad = 5;
+    
+    const left = Math.floor(random(pad, Math.max(pad, vw - popupWidth - pad)));
+    const top = Math.floor(random(pad, Math.max(pad, vh - popupHeight - pad)));
+
+    el.style.left = left + "px";
+    el.style.top = top + "px";
+    el.style.zIndex = String(100 + totalPopups);
+    
+    layer.appendChild(el);
+
+    totalPopups += 1;
+  }
+
+  // 逐步清除所有弹窗 - 修复：保持恒定的清除速度
+  function clearAllPopups() {
+    if (allPopups.length === 0) {
+      // 所有弹窗已清除，显示最后的圣诞弹窗
+      setTimeout(() => {
+        christmasPopup.classList.add('show');
+      }, 412); // 等待消失动画完成
+      return;
+    }
+    
+    // 修复：使用恒定的清除间隔，而不是根据剩余弹窗数量计算
+    const clearDelay = 20; // 固定的20ms间隔
+    
+    // 随机选择一个弹窗清除（避免总是清除第一个）
+    const randomIndex = Math.floor(Math.random() * allPopups.length);
+    const popupData = allPopups[randomIndex];
+    const popup = popupData.element;
+    
+    // 从数组中移除
+    allPopups.splice(randomIndex, 1);
+    
+    // 获取它的动画类型，并添加对应的消失动画
+    const animationType = popupData.animation;
+    
+    // 移除原有的出现动画类
+    animations.forEach(anim => {
+      if (popup.classList.contains(anim)) {
+        popup.classList.remove(anim);
+      }
+    });
+    
+    // 添加对应的消失动画
+    const exitAnimation = `${animationType}-exit`;
+    popup.classList.add(exitAnimation);
+    
+    // 等待消失动画完成后从DOM移除
+    setTimeout(() => {
+      if (popup.parentNode) {
+        popup.parentNode.removeChild(popup);
+      }
+    }, 412); // 等待消失动画完成（0.412秒）
+    
+    // 继续清除下一个
+    if (allPopups.length > 0) {
+      clearTimeoutId = setTimeout(clearAllPopups, clearDelay);
+    } else {
+      // 所有弹窗已清除
+      setTimeout(() => {
+        christmasPopup.classList.add('show');
+      }, 412);
+    }
+  }
+
+  function startSpawning() {
+    if (spawnTimerId) return;
+    spawnTimerId = setInterval(() => {
+      createPopup();
+      if (totalPopups >= maxPopups) {
+        clearInterval(spawnTimerId);
+        spawnTimerId = null;
+        // 生成完成后，等待1秒开始清除
+        setTimeout(() => {
+          clearAllPopups();
+        }, 1000);
+      }
+    }, spawnIntervalMs);
+  }
+
+  function openGift() {
+    backdrop.setAttribute("aria-hidden", "true");
+    backdrop.style.display = "none";
+    
+    // 播放背景音乐
+    bgMusic.volume = 0.6;
+    bgMusic.loop = true;
+    
+    // 尝试播放音乐
+    const playPromise = bgMusic.play();
+    
+    if (playPromise !== undefined) {
+      playPromise.catch(err => {
+        console.log("音频播放失败，可能是浏览器策略限制:", err);
+      });
+    }
+    
+    startSpawning();
+  }
+
+  // 绑定事件
+  confirmBtn.addEventListener("click", openGift);
+  backdrop.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") openGift();
+  });
+})();
+  </script>
+</body>
+</html>
